@@ -1,0 +1,54 @@
+NEKKANTI RAMARAO CBSE SCHOOL — FINAL CLOUDFLARE WORKERS PACKAGE (V3)
+====================================================================
+
+FIXED IN THIS FINAL ZIP:
+- Removed `_redirects` completely (fixes Cloudflare Workers error 100324 infinite loop).
+- Added `wrangler.jsonc` configured for script `nr-school` with SPA clean sub-URL routing.
+- Added `.assetsignore` so config files and `.sql` files are never exposed publicly.
+
+CLEAN LIVE SUB-URLS:
+- Home:                        https://www.nrschool.in/
+- Academics (Curriculum):      https://www.nrschool.in/academics
+- Admission & FAQ:             https://www.nrschool.in/admission
+- School Campus:               https://www.nrschool.in/school-campus
+- Career:                      https://www.nrschool.in/career
+- Mandatory Public Disclosure: https://www.nrschool.in/mandatory-public-disclosure
+- Contact Us:                  https://www.nrschool.in/contact
+- About Us:                    https://www.nrschool.in/about
+- Future Custom Tabs:          https://www.nrschool.in/<your-slug>
+- Admin Portal (Hidden):       https://www.nrschool.in/admin
+
+STEP 1: SUPABASE DATABASE SETUP
+- Fresh setup: Run `supabase-setup.sql` once in Supabase Dashboard -> SQL Editor.
+- Already ran V1 SQL before? Run ONLY `upgrade-v2.sql` (no data reset needed).
+
+STEP 2: CREATE YOUR 2 ADMIN USERS (IF NOT DONE YET)
+1. Supabase Dashboard -> Authentication -> Users -> Add User (tick Auto Confirm User):
+   - User 1 (Super Admin)
+   - User 2 (Content Editor)
+2. Run in SQL Editor (replace emails with your 2 accounts):
+
+   INSERT INTO public.user_roles (user_id, email, role)
+   SELECT id, email, 'super_admin' FROM auth.users WHERE email = 'YOUR-USER1-EMAIL'
+   ON CONFLICT (user_id) DO UPDATE SET role = 'super_admin';
+
+   INSERT INTO public.user_roles (user_id, email, role)
+   SELECT id, email, 'content_editor' FROM auth.users WHERE email = 'YOUR-USER2-EMAIL'
+   ON CONFLICT (user_id) DO UPDATE SET role = 'content_editor';
+
+STEP 3: ADD YOUR SUPABASE KEYS
+- Open `supabase-config.js` and paste your SUPABASE_URL and SUPABASE_ANON_KEY
+  from Supabase Dashboard -> Project Settings -> API.
+
+STEP 4: DEPLOY TO GITHUB -> CLOUDFLARE WORKERS
+1. IMPORTANT: If an old `_redirects` file is still in your GitHub repository, DELETE IT.
+2. Upload these 6 files to the ROOT folder of your GitHub repository:
+   - index.html
+   - admin.html
+   - supabase-config.js
+   - _headers
+   - wrangler.jsonc
+   - .assetsignore
+3. Cloudflare Workers (`nr-school`) will automatically deploy cleanly with zero errors.
+4. Visit https://www.nrschool.in/admin -> "Home Building Photo & Logo" to upload your
+   real school building photo, school logo, and official YouTube video link.

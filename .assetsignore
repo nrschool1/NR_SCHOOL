@@ -1,0 +1,4 @@
+wrangler.jsonc
+.wrangler
+*.sql
+SETUP-GUIDE.txt

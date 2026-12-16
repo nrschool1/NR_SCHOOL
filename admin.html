@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NR School Admin Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #081B33;
+      --navy-deep: #041020;
+      --gold: #C6932E;
+      --gold-soft: #FBF5E8;
+      --bg: #F3F5F9;
+      --surface: #FFFFFF;
+      --ink: #1C2738;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --success: #0F766E;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+    .login-wrap {
+      min-height: 100vh; display: grid; place-items: center; padding: 20px;
+      background: linear-gradient(135deg, var(--navy-deep), var(--navy));
+    }
+    .login-card {
+      width: 100%; max-width: 420px; background: #fff; border-radius: 18px;
+      padding: 36px 32px; box-shadow: 0 24px 60px rgba(0,0,0,0.38); border-top: 4px solid var(--gold);
+    }
+    .login-card h1 { font-family: 'Playfair Display', serif; color: var(--navy); font-size: 27px; margin-bottom: 6px; }
+    .login-card p { font-size: 13.5px; color: var(--muted); margin-bottom: 22px; }
+
+    .app { display: none; min-height: 100vh; }
+    .app.active { display: grid; grid-template-columns: 280px 1fr; }
+    .sidebar {
+      background: var(--navy-deep); color: #CBD5E1; padding: 24px 16px;
+      display: flex; flex-direction: column; gap: 5px; border-right: 3px solid var(--gold);
+    }
+    .side-brand { padding: 4px 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 10px; }
+    .side-brand h2 { font-family: 'Playfair Display', serif; color: #fff; font-size: 20px; }
+    .role-pill { display: inline-block; margin-top: 7px; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .role-super { background: var(--gold); color: var(--navy-deep); }
+    .role-editor { background: #1E4D5C; color: #E0F2FE; }
+
+    .nav-item {
+      background: transparent; border: none; color: #CBD5E1; text-align: left;
+      padding: 11px 13px; border-radius: 10px; font-family: inherit; font-size: 13.5px;
+      font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: var(--gold); color: var(--navy-deep); }
+    .side-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1); display: grid; gap: 8px; }
+
+    .main { padding: 28px 34px; max-width: 1180px; width: 100%; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    .panel-head h2 { font-family: 'Playfair Display', serif; color: var(--navy); font-size: 26px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(8,27,51,0.04); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 12.5px; font-weight: 700; color: var(--navy); }
+    .field input, .field textarea, .field select {
+      padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 9px;
+      font-family: inherit; font-size: 14px; outline: none; background: #fff;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--gold); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 18px; border-radius: 9px; border: none; font-family: inherit;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; transition: 0.15s; text-decoration: none;
+    }
+    .btn-primary { background: var(--navy); color: #fff; }
+    .btn-primary:hover { background: #123057; }
+    .btn-gold { background: var(--gold); color: var(--navy-deep); }
+    .btn-danger { background: #FEE2E2; color: var(--danger); }
+    .btn-danger:hover { background: #FECACA; }
+    .btn-soft { background: #E2E8F0; color: var(--ink); }
+
+    .toast {
+      position: fixed; right: 22px; bottom: 22px; z-index: 2000;
+      background: var(--navy-deep); color: #fff; padding: 13px 20px;
+      border-radius: 10px; border-left: 4px solid var(--gold);
+      font-size: 14px; font-weight: 600; display: none; box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+    }
+    .toast.show { display: block; }
+
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .pill { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .line-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; padding: 14px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; background: #FAFBFC; }
+    .line-key { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .leader-preview { width: 112px; height: 124px; object-fit: cover; border-radius: 10px; border: 2px solid var(--gold); background: #E2E8F0; }
+    .hero-preview-banner { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; border: 2px solid var(--gold); background: var(--navy); margin-bottom: 14px; }
+    .logo-preview-box { width: 92px; height: 92px; border-radius: 14px; border: 2px solid var(--gold); object-fit: cover; background: var(--navy); }
+    .yt-preview-box { width: 100%; aspect-ratio: 16/9; max-width: 520px; border-radius: 12px; border: 2px solid var(--border); overflow: hidden; background: #000; margin-top: 10px; }
+    .yt-preview-box iframe { width: 100%; height: 100%; border: 0; }
+
+    .media-item-admin { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+    .media-item-admin .thumb { height: 150px; background: var(--navy); display: grid; place-items: center; color: #fff; overflow: hidden; }
+    .media-item-admin .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .media-item-admin .meta { padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    .msg-card { border-left: 4px solid var(--navy); }
+    .msg-card.status-new { border-left-color: var(--gold); }
+    .msg-card.status-resolved { border-left-color: var(--success); opacity: 0.85; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; background: #E2E8F0; color: var(--navy); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 880px) {
+      .app.active { grid-template-columns: 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .main { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1>Admin Portal</h1>
+      <p>Sign in with your Super Admin (User 1) or Content Editor (User 2) account.</p>
+      <form id="loginForm">
+        <div class="field"><label>Email Address</label><input id="loginEmail" type="email" required placeholder="admin@nrschool.in" /></div>
+        <div class="field"><label>Password</label><input id="loginPass" type="password" required placeholder="••••••••" /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In Securely</button>
+        <p id="loginErr" style="color:var(--danger); font-size:13px; margin-top:12px;"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADMIN APP -->
+  <div id="adminApp" class="app">
+    <aside class="sidebar">
+      <div class="side-brand">
+        <h2>NR School CMS</h2>
+        <div id="userEmailDisplay" style="font-size:12px; color:#94A3B8; margin-top:3px; word-break:break-all;"></div>
+        <span id="roleBadge" class="role-pill"></span>
+      </div>
+
+      <button class="nav-item active" data-panel="dashboard">Dashboard</button>
+      <button class="nav-item super-only hidden" data-panel="branding">Home Building Photo & Logo</button>
+      <button class="nav-item super-only hidden" data-panel="all-lines">Edit Every Website Line</button>
+      <button class="nav-item super-only hidden" data-panel="custom-tabs">Custom Tabs & Blocks</button>
+      <button class="nav-item super-only hidden" data-panel="disclosure">CBSE Public Disclosure</button>
+      <button class="nav-item super-only hidden" data-panel="faqs">Admission FAQs</button>
+      <button class="nav-item" data-panel="leaders">Leadership (4 Paragraphs)</button>
+      <button class="nav-item" data-panel="contact-quick">Phone & Email ID</button>
+      <button class="nav-item" data-panel="notices">Notice Board</button>
+      <button class="nav-item" data-panel="media">Photos & Videos</button>
+      <button class="nav-item" data-panel="messages">Messages Inbox</button>
+
+      <div class="side-footer">
+        <a id="liveSiteBtn" href="/" target="_blank" class="btn btn-gold">Open Live Website</a>
+        <button class="btn btn-soft" id="logoutBtn">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- DASHBOARD -->
+      <section id="panel-dashboard" class="panel active">
+        <div class="panel-head"><h2>Control Center</h2></div>
+        <div class="grid-3">
+          <div class="card"><div style="font-size:13px;color:var(--muted);">Active Notices</div><div id="statNotices" style="font-size:30px;font-weight:800;color:var(--navy);">0</div></div>
+          <div class="card"><div style="font-size:13px;color:var(--muted);">Gallery Media</div><div id="statMedia" style="font-size:30px;font-weight:800;color:var(--navy);">0</div></div>
+          <div class="card"><div style="font-size:13px;color:var(--muted);">Total Messages</div><div id="statMsgs" style="font-size:30px;font-weight:800;color:var(--navy);">0</div></div>
+        </div>
+        <div class="card" id="roleSummaryCard"></div>
+      </section>
+
+      <!-- SUPER ADMIN: ONE-CLICK HOME BUILDING PHOTO, LOGO & YOUTUBE VIDEO -->
+      <section id="panel-branding" class="panel">
+        <div class="panel-head"><h2>Home Building Photo, School Logo & YouTube Video</h2></div>
+
+        <div class="card">
+          <h3 style="margin-bottom:12px; font-size:18px;">1. Starting Home Page — School Building Photo</h3>
+          <img id="heroBuildingPreview" class="hero-preview-banner" src="" alt="Building Photo Preview" />
+          <div class="grid-2">
+            <div class="field">
+              <label>Upload Building Photo from PC / Phone (JPG, PNG, WebP)</label>
+              <input type="file" id="heroBuildingFile" accept="image/jpeg,image/png,image/webp" />
+            </div>
+            <div class="field">
+              <label>Or Direct Photo URL</label>
+              <input id="heroBuildingUrl" placeholder="https://..." />
+            </div>
+          </div>
+          <button class="btn btn-gold" id="saveBuildingBtn">Save Building Photo Live</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:12px; font-size:18px;">2. Official School Logo / Crest</h3>
+          <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-bottom:14px;">
+            <img id="logoPreview" class="logo-preview-box" src="" alt="Logo Preview" />
+            <div style="flex:1; min-width:240px;">
+              <div class="field">
+                <label>Upload Logo File (PNG / JPG / WebP)</label>
+                <input type="file" id="logoFile" accept="image/jpeg,image/png,image/webp" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>Or Direct Logo URL (Leave blank to show NR gold monogram)</label>
+                <input id="logoUrlInput" placeholder="https://..." />
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="saveLogoBtn">Save School Logo Live</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:12px; font-size:18px;">3. Home Page YouTube Video (Displayed Below 4 Stats)</h3>
+          <div class="field">
+            <label>Paste YouTube Video Link (Standard, Share, or Embed URL)</label>
+            <input id="heroVideoUrl" placeholder="https://www.youtube.com/watch?v=..." />
+          </div>
+          <button class="btn btn-gold" id="saveHeroVideoBtn">Save YouTube Video Live</button>
+          <div class="yt-preview-box"><iframe id="adminYtPreview" allowfullscreen title="YouTube Preview"></iframe></div>
+        </div>
+      </section>
+
+      <!-- SUPER ADMIN: EVERY LINE EDITOR -->
+      <section id="panel-all-lines" class="panel">
+        <div class="panel-head">
+          <h2>Edit Every Line Across Website</h2>
+          <input id="lineSearch" placeholder="Search text, heading, or tab..." style="padding:10px 14px; border:1.5px solid var(--border); border-radius:9px; min-width:260px;" />
+        </div>
+        <div class="pills" id="categoryPills"></div>
+        <div id="allLinesContainer"></div>
+      </section>
+
+      <!-- SUPER ADMIN: DYNAMIC CUSTOM TABS & BLOCKS BUILDER -->
+      <section id="panel-custom-tabs" class="panel">
+        <div class="panel-head"><h2>Future-Proof Custom Tabs & Content Builder</h2></div>
+        <div class="card">
+          <h3 style="margin-bottom:12px; font-size:17px;">Create a New Website Tab (Gets its own clean URL like nrschool.in/achievements)</h3>
+          <form id="createTabForm" class="grid-3">
+            <div class="field"><label>Tab Name *</label><input id="ctTitle" required placeholder="e.g., Achievements" /></div>
+            <div class="field"><label>Sub-URL Slug *</label><input id="ctSlug" required placeholder="e.g., achievements" /></div>
+            <div class="field"><label>Banner Subtitle</label><input id="ctSub" placeholder="Short description for banner" /></div>
+            <div style="grid-column:1/-1;"><button type="submit" class="btn btn-gold">+ Add Tab to Live Navigation</button></div>
+          </form>
+        </div>
+
+        <div class="card" id="customTabsManagerCard">
+          <h3 style="margin-bottom:12px; font-size:17px;">Manage Custom Tab Content (Text / Image / Video)</h3>
+          <div class="pills" id="customTabPills"></div>
+          <div id="customTabWorkspace"></div>
+        </div>
+      </section>
+
+      <!-- SUPER ADMIN: CBSE MANDATORY PUBLIC DISCLOSURE -->
+      <section id="panel-disclosure" class="panel">
+        <div class="panel-head"><h2>CBSE Mandatory Public Disclosure (Appendix IX)</h2></div>
+        <div class="card">
+          <h3 style="margin-bottom:12px; font-size:17px;">Add New Disclosure Row</h3>
+          <form id="addDisclosureForm" class="grid-3">
+            <div class="field"><label>CBSE Section *</label>
+              <select id="dSec"><option value="A">A - General Info</option><option value="B">B - Documents</option><option value="C">C - Result & Academics</option><option value="D">D - Staff</option><option value="E">E - Infrastructure</option></select>
+            </div>
+            <div class="field"><label>SL No. *</label><input id="dSl" type="number" value="1" required /></div>
+            <div class="field"><label>Field / Document Name *</label><input id="dLabel" required /></div>
+            <div class="field"><label>Value / Status Text</label><input id="dVal" placeholder="e.g., Affiliation No. or View PDF" /></div>
+            <div class="field"><label>Upload PDF Document (Optional)</label><input id="dFile" type="file" accept="application/pdf,image/*" /></div>
+            <div class="field"><label>Or Direct Link / YouTube URL</label><input id="dUrl" placeholder="https://..." /></div>
+            <div style="grid-column:1/-1;"><button type="submit" class="btn btn-primary">+ Add Disclosure Entry</button></div>
+          </form>
+        </div>
+        <div id="disclosureAdminList"></div>
+      </section>
+
+      <!-- SUPER ADMIN: ADMISSION FAQs -->
+      <section id="panel-faqs" class="panel">
+        <div class="panel-head"><h2>Admission FAQ Manager</h2></div>
+        <div class="card">
+          <h3 style="margin-bottom:12px; font-size:17px;">Add New FAQ</h3>
+          <form id="addFaqForm">
+            <div class="field"><label>Question *</label><input id="faqQ" required placeholder="e.g., What is the fee structure?" /></div>
+            <div class="field"><label>Answer *</label><textarea id="faqA" rows="3" required></textarea></div>
+            <button type="submit" class="btn btn-gold">+ Publish FAQ</button>
+          </form>
+        </div>
+        <div id="faqsAdminList"></div>
+      </section>
+
+      <!-- LEADERS (USER 1 & USER 2) -->
+      <section id="panel-leaders" class="panel">
+        <div class="panel-head"><h2>Chairman, Administrator & Principal (4 Paragraphs)</h2></div>
+        <div class="pills" id="leaderSelectorPills">
+          <button class="pill active" data-leader-tab="chairman">Chairman</button>
+          <button class="pill" data-leader-tab="admin">Administrator</button>
+          <button class="pill" data-leader-tab="principal">Principal</button>
+        </div>
+        <div class="card">
+          <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; margin-bottom:20px;">
+            <img id="editLeaderImgPreview" class="leader-preview" src="" alt="Leader Portrait" />
+            <div style="flex:1; min-width:240px;">
+              <div class="field"><label>Upload New Portrait Photo (JPG/PNG/WebP)</label><input type="file" id="leaderPhotoFile" accept="image/jpeg,image/png,image/webp" /></div>
+              <div class="field" style="margin-bottom:0;"><label>Or Direct Photo URL</label><input id="editLeaderPhotoUrl" /></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Full Name</label><input id="editLeaderName" /></div>
+            <div class="field"><label>Designation</label><input id="editLeaderRole" /></div>
+          </div>
+          <div class="field"><label>Paragraph 1</label><textarea id="editLeaderP1" rows="3"></textarea></div>
+          <div class="field"><label>Paragraph 2</label><textarea id="editLeaderP2" rows="3"></textarea></div>
+          <div class="field"><label>Paragraph 3</label><textarea id="editLeaderP3" rows="3"></textarea></div>
+          <div class="field"><label>Paragraph 4</label><textarea id="editLeaderP4" rows="3"></textarea></div>
+          <button class="btn btn-gold" id="saveLeaderBtn">Save Photo & 4 Paragraphs</button>
+        </div>
+      </section>
+
+      <!-- PHONE & EMAIL (USER 1 & USER 2) -->
+      <section id="panel-contact-quick" class="panel">
+        <div class="panel-head"><h2>Phone Number & Official Email ID</h2></div>
+        <div class="card" style="max-width:600px;">
+          <div class="field"><label>Official Phone Number (Updates Header, Contact & WhatsApp Bubble)</label><input id="quickPhone" /></div>
+          <div class="field"><label>Official Email ID</label><input id="quickEmail" type="email" /></div>
+          <button class="btn btn-gold" id="saveQuickContactBtn">Save Phone & Email</button>
+        </div>
+      </section>
+
+      <!-- NOTICE BOARD (USER 1 & USER 2 — CREATE, EDIT, PIN & DELETE) -->
+      <section id="panel-notices" class="panel">
+        <div class="panel-head"><h2>Notice Board Manager</h2></div>
+        <div class="card">
+          <h3 style="margin-bottom:14px; font-size:17px;">Publish New Notice</h3>
+          <form id="addNoticeForm">
+            <div class="grid-2">
+              <div class="field"><label>Notice Title *</label><input id="nTitle" required /></div>
+              <div class="field"><label>Category</label><select id="nCategory"><option>General</option><option>Admission</option><option>Academic</option><option>Exam</option><option>Holiday</option><option>Event</option></select></div>
+              <div class="field"><label>Date *</label><input id="nDate" type="date" required /></div>
+              <div class="field" style="justify-content:center;"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input id="nPinned" type="checkbox" style="width:18px;height:18px;" /> Pin to Top</label></div>
+            </div>
+            <div class="field"><label>Notice Description *</label><textarea id="nDesc" rows="3" required></textarea></div>
+            <button type="submit" class="btn btn-primary">Publish Notice</button>
+          </form>
+        </div>
+        <div id="noticesAdminList"></div>
+      </section>
+
+      <!-- PHOTOS & VIDEOS (USER 1 & USER 2) -->
+      <section id="panel-media" class="panel">
+        <div class="panel-head"><h2>Photos & Videos Manager</h2></div>
+        <div class="card">
+          <h3 style="margin-bottom:14px; font-size:17px;">Upload Photo / Video to Campus Gallery</h3>
+          <form id="addMediaForm">
+            <div class="grid-3">
+              <div class="field"><label>Caption / Title *</label><input id="mTitle" required placeholder="e.g., Science Exhibition 2026" /></div>
+              <div class="field"><label>Type *</label><select id="mType"><option value="photo">Photo</option><option value="video">Video</option></select></div>
+              <div class="field"><label>Category</label><select id="mCat"><option>Campus</option><option>Classrooms</option><option>Labs</option><option>Sports</option><option>Events</option></select></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label id="mFileLabel">Upload Photo (JPG/PNG/WebP)</label><input id="mFile" type="file" accept="image/jpeg,image/png,image/webp" /></div>
+              <div class="field"><label>OR Paste Direct Photo / YouTube URL</label><input id="mUrl" placeholder="https://..." /></div>
+            </div>
+            <button type="submit" id="mSubmitBtn" class="btn btn-gold">Upload & Publish</button>
+          </form>
+        </div>
+        <div class="grid-3" id="mediaAdminGrid"></div>
+      </section>
+
+      <!-- MESSAGES INBOX (USER 1 & USER 2) -->
+      <section id="panel-messages" class="panel">
+        <div class="panel-head"><h2>Inbox: Admission, Contact & Career Messages</h2></div>
+        <div class="pills" id="msgFilterPills">
+          <button class="pill active" data-msg-filter="all">All</button>
+          <button class="pill" data-msg-filter="admission">Admission</button>
+          <button class="pill" data-msg-filter="contact">Contact Us</button>
+          <button class="pill" data-msg-filter="career">Career</button>
+        </div>
+        <div id="messagesAdminList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PUBLIC_CACHE_KEY = "nr_school_official_v4";
+    const IS_FILE_MODE = location.protocol === 'file:';
+    if (IS_FILE_MODE) document.getElementById('liveSiteBtn').href = 'index.html';
+
+    let currentRole = null;
+    let siteRows = [], siteMap = {}, activeCategory = 'All';
+    let activeLeaderKey = 'chairman';
+    let allMessages = [], activeMsgFilter = 'all';
+    let customTabs = [], customBlocks = [], selectedTabId = null;
+    let disclosureRows = [], faqRows = [], noticeRows = [], mediaRows = [];
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+    function getYoutubeEmbed(url) {
+      const m = String(url || '').trim().match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0` : '';
+    }
+    function clearPublicCache() {
+      try { localStorage.removeItem(PUBLIC_CACHE_KEY); } catch (_) {}
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+    function openPanel(id, btn) {
+      if (['branding','all-lines','custom-tabs','disclosure','faqs'].includes(id) && currentRole !== 'super_admin') return;
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('panel-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    async function uploadToBucket(folder, file) {
+      const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '');
+      const path = `${folder}/${Date.now()}-${cleanName}`;
+      const { error } = await window.sbClient.storage.from('school-media').upload(path, file, { upsert: true });
+      if (error) throw error;
+      const url = window.sbClient.storage.from('school-media').getPublicUrl(path).data.publicUrl;
+      return { path, url };
+    }
+
+    async function upsertSiteKey(key, value, meta = {}) {
+      const { error } = await window.sbClient.from('site_content').upsert([{
+        key,
+        value,
+        category: meta.category || 'Home',
+        label: meta.label || key,
+        field_type: meta.field_type || 'text',
+        editor_allowed: meta.editor_allowed ?? false,
+        sort_order: meta.sort_order ?? 100,
+        updated_at: new Date().toISOString()
+      }], { onConflict: 'key' });
+      if (error) throw error;
+      siteMap[key] = value;
+      clearPublicCache();
+    }
+
+    function loadSupabaseConfig() {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = IS_FILE_MODE ? 'supabase-config.js' : '/supabase-config.js';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    // Sidebar navigation
+    document.querySelectorAll('.nav-item[data-panel]').forEach(btn => {
+      btn.addEventListener('click', () => openPanel(btn.getAttribute('data-panel'), btn));
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('loginErr').textContent = '';
+      const { error } = await window.sbClient.auth.signInWithPassword({
+        email: document.getElementById('loginEmail').value.trim(),
+        password: document.getElementById('loginPass').value
+      });
+      if (error) return document.getElementById('loginErr').textContent = error.message;
+      await bootAdmin();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await window.sbClient.auth.signOut();
+      location.reload();
+    });
+
+    // Branding & Home Building Photo Uploads
+    document.getElementById('heroBuildingFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('heroBuildingPreview').src = URL.createObjectURL(file);
+      showToast('Uploading school building photo...');
+      try {
+        const { url } = await uploadToBucket('branding', file);
+        document.getElementById('heroBuildingUrl').value = url;
+        document.getElementById('heroBuildingPreview').src = url;
+        await upsertSiteKey('home_hero_image', url, { category: 'Home', label: 'Home Starting Building Photo', field_type: 'image', sort_order: 19 });
+        showToast('✓ Building photo uploaded & live!');
+      } catch (err) {
+        showToast('Upload failed: ' + err.message);
+      }
+    });
+
+    document.getElementById('heroBuildingUrl').addEventListener('input', (e) => {
+      document.getElementById('heroBuildingPreview').src = e.target.value.trim();
+    });
+
+    document.getElementById('saveBuildingBtn').addEventListener('click', async () => {
+      try {
+        const url = document.getElementById('heroBuildingUrl').value.trim();
+        await upsertSiteKey('home_hero_image', url, { category: 'Home', label: 'Home Starting Building Photo', field_type: 'image', sort_order: 19 });
+        showToast('✓ Building photo saved live!');
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    });
+
+    document.getElementById('logoFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('logoPreview').src = URL.createObjectURL(file);
+      showToast('Uploading school logo...');
+      try {
+        const { url } = await uploadToBucket('branding', file);
+        document.getElementById('logoUrlInput').value = url;
+        document.getElementById('logoPreview').src = url;
+        await upsertSiteKey('site_logo_url', url, { category: 'Global', label: 'School Logo Image URL', field_type: 'image', sort_order: 3 });
+        showToast('✓ School logo uploaded & live!');
+      } catch (err) {
+        showToast('Upload failed: ' + err.message);
+      }
+    });
+
+    document.getElementById('logoUrlInput').addEventListener('input', (e) => {
+      document.getElementById('logoPreview').src = e.target.value.trim();
+    });
+
+    document.getElementById('saveLogoBtn').addEventListener('click', async () => {
+      try {
+        const url = document.getElementById('logoUrlInput').value.trim();
+        await upsertSiteKey('site_logo_url', url, { category: 'Global', label: 'School Logo Image URL', field_type: 'image', sort_order: 3 });
+        showToast('✓ School logo saved live!');
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    });
+
+    document.getElementById('heroVideoUrl').addEventListener('input', (e) => {
+      document.getElementById('adminYtPreview').src = getYoutubeEmbed(e.target.value);
+    });
+
+    document.getElementById('saveHeroVideoBtn').addEventListener('click', async () => {
+      try {
+        const url = document.getElementById('heroVideoUrl').value.trim();
+        await upsertSiteKey('home_hero_video', url, { category: 'Home', label: 'Discover Our School YouTube Video URL', field_type: 'url', sort_order: 25 });
+        document.getElementById('adminYtPreview').src = getYoutubeEmbed(url);
+        showToast('✓ YouTube video saved live!');
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    });
+
+    // Search lines
+    document.getElementById('lineSearch').addEventListener('input', renderAllLines);
+
+    // Leader switching & upload
+    document.getElementById('leaderSelectorPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-leader-tab]');
+      if (!btn) return;
+      activeLeaderKey = btn.getAttribute('data-leader-tab');
+      document.querySelectorAll('#leaderSelectorPills .pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      loadLeaderForm(activeLeaderKey);
+    });
+
+    document.getElementById('editLeaderPhotoUrl').addEventListener('input', (e) => {
+      document.getElementById('editLeaderImgPreview').src = e.target.value.trim();
+    });
+
+    document.getElementById('leaderPhotoFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('editLeaderImgPreview').src = URL.createObjectURL(file);
+      showToast('Uploading portrait...');
+      try {
+        const { url } = await uploadToBucket('leaders', file);
+        document.getElementById('editLeaderPhotoUrl').value = url;
+        document.getElementById('editLeaderImgPreview').src = url;
+        showToast('Photo uploaded! Click Save Photo & 4 Paragraphs.');
+      } catch (err) {
+        showToast('Upload failed: ' + err.message);
+      }
+    });
+
+    document.getElementById('saveLeaderBtn').addEventListener('click', async () => {
+      const k = activeLeaderKey;
+      const updates = [
+        [`leader_${k}_name`, document.getElementById('editLeaderName').value],
+        [`leader_${k}_role`, document.getElementById('editLeaderRole').value],
+        [`leader_${k}_photo`, document.getElementById('editLeaderPhotoUrl').value],
+        [`leader_${k}_p1`, document.getElementById('editLeaderP1').value],
+        [`leader_${k}_p2`, document.getElementById('editLeaderP2').value],
+        [`leader_${k}_p3`, document.getElementById('editLeaderP3').value],
+        [`leader_${k}_p4`, document.getElementById('editLeaderP4').value]
+      ];
+      for (const [key, value] of updates) {
+        const { error } = await window.sbClient.from('site_content').update({ value, updated_at: new Date().toISOString() }).eq('key', key);
+        if (error) return showToast('Error: ' + error.message);
+        siteMap[key] = value;
+      }
+      clearPublicCache();
+      showToast('✓ Leader profile & 4 paragraphs saved live!');
+    });
+
+    // Quick Phone & Email
+    document.getElementById('saveQuickContactBtn').addEventListener('click', async () => {
+      const phone = document.getElementById('quickPhone').value.trim();
+      const email = document.getElementById('quickEmail').value.trim();
+      const r1 = await window.sbClient.from('site_content').update({ value: phone }).eq('key', 'contact_phone');
+      const r2 = await window.sbClient.from('site_content').update({ value: email }).eq('key', 'contact_email');
+      if (r1.error || r2.error) return showToast('Error saving contact info');
+      siteMap.contact_phone = phone; siteMap.contact_email = email;
+      clearPublicCache();
+      showToast('✓ Phone & Email updated live!');
+    });
+
+    // Media type toggle
+    document.getElementById('mType').addEventListener('change', (e) => {
+      const isPhoto = e.target.value === 'photo';
+      document.getElementById('mFile').accept = isPhoto ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm';
+      document.getElementById('mFileLabel').textContent = isPhoto ? 'Upload Photo (JPG/PNG/WebP)' : 'Upload Video (MP4/WebM)';
+    });
+
+    // Message filter pills
+    document.getElementById('msgFilterPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-msg-filter]');
+      if (!btn) return;
+      activeMsgFilter = btn.getAttribute('data-msg-filter');
+      document.querySelectorAll('#msgFilterPills .pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderAdminMessages();
+    });
+
+    // Delegated actions for dynamic cards (Zero inline onclick string injection)
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+
+      if (action === 'set-category') {
+        activeCategory = id;
+        buildCategoryPills();
+        renderAllLines();
+      } else if (action === 'save-line') {
+        const val = document.getElementById('inp-' + id).value;
+        const { error } = await window.sbClient.from('site_content').update({ value: val, updated_at: new Date().toISOString() }).eq('key', id);
+        if (error) return showToast('Error: ' + error.message);
+        siteMap[id] = val;
+        const row = siteRows.find(r => r.key === id);
+        if (row) row.value = val;
+        clearPublicCache();
+        showToast('✓ Saved live!');
+      } else if (action === 'select-custom-tab') {
+        selectedTabId = id;
+        renderCustomTabsAdmin();
+      } else if (action === 'delete-custom-tab') {
+        if (!confirm('Delete this tab and all its blocks permanently?')) return;
+        await window.sbClient.from('custom_tabs').delete().eq('id', id);
+        selectedTabId = null;
+        clearPublicCache();
+        showToast('Tab deleted');
+        loadAllAdminData();
+      } else if (action === 'delete-custom-block') {
+        if (!confirm('Delete this content block?')) return;
+        const block = customBlocks.find(b => b.id === id);
+        if (block?.storage_path) await window.sbClient.storage.from('school-media').remove([block.storage_path]);
+        await window.sbClient.from('custom_blocks').delete().eq('id', id);
+        clearPublicCache();
+        showToast('Block deleted');
+        loadAllAdminData();
+      } else if (action === 'update-disclosure') {
+        const file = document.getElementById('df-' + id).files[0];
+        const payload = {
+          label: document.getElementById('dl-' + id).value.trim(),
+          value_text: document.getElementById('dv-' + id).value.trim(),
+          doc_url: document.getElementById('du-' + id).value.trim(),
+          updated_at: new Date().toISOString()
+        };
+        if (file) {
+          try {
+            const up = await uploadToBucket('disclosure', file);
+            payload.doc_url = up.url;
+            payload.storage_path = up.path;
+          } catch (err) { return showToast('Upload error: ' + err.message); }
+        }
+        const { error } = await window.sbClient.from('disclosure_items').update(payload).eq('id', id);
+        if (error) return showToast('Save failed: ' + error.message);
+        clearPublicCache();
+        showToast('✓ Disclosure row updated!');
+        loadAllAdminData();
+      } else if (action === 'delete-disclosure') {
+        if (!confirm('Delete this CBSE Disclosure row?')) return;
+        const row = disclosureRows.find(r => r.id === id);
+        if (row?.storage_path) await window.sbClient.storage.from('school-media').remove([row.storage_path]);
+        await window.sbClient.from('disclosure_items').delete().eq('id', id);
+        clearPublicCache();
+        showToast('Row deleted');
+        loadAllAdminData();
+      } else if (action === 'update-faq') {
+        const { error } = await window.sbClient.from('faqs').update({
+          question: document.getElementById('fq-' + id).value.trim(),
+          answer: document.getElementById('fa-' + id).value.trim()
+        }).eq('id', id);
+        if (error) return showToast('Error: ' + error.message);
+        clearPublicCache();
+        showToast('✓ FAQ updated!');
+      } else if (action === 'delete-faq') {
+        if (!confirm('Delete this FAQ?')) return;
+        await window.sbClient.from('faqs').delete().eq('id', id);
+        clearPublicCache();
+        showToast('FAQ deleted');
+        loadAllAdminData();
+      } else if (action === 'update-notice') {
+        const { error } = await window.sbClient.from('notices').update({
+          title: document.getElementById('nt-' + id).value.trim(),
+          description: document.getElementById('nd-' + id).value.trim(),
+          is_pinned: document.getElementById('np-' + id).checked
+        }).eq('id', id);
+        if (error) return showToast('Error: ' + error.message);
+        clearPublicCache();
+        showToast('✓ Notice updated!');
+        loadAllAdminData();
+      } else if (action === 'delete-notice') {
+        if (!confirm('Delete this notice?')) return;
+        await window.sbClient.from('notices').delete().eq('id', id);
+        clearPublicCache();
+        showToast('Notice deleted');
+        loadAllAdminData();
+      } else if (action === 'delete-media') {
+        if (!confirm('Delete this photo/video permanently?')) return;
+        const item = mediaRows.find(m => m.id === id);
+        if (item?.storage_path) await window.sbClient.storage.from('school-media').remove([item.storage_path]);
+        await window.sbClient.from('media_items').delete().eq('id', id);
+        clearPublicCache();
+        showToast('Media deleted');
+        loadAllAdminData();
+      } else if (action === 'set-msg-status') {
+        const status = btn.getAttribute('data-status');
+        await window.sbClient.from('messages').update({ status }).eq('id', id);
+        showToast('Marked ' + status);
+        loadAllAdminData();
+      } else if (action === 'delete-msg') {
+        if (!confirm('Delete this message?')) return;
+        await window.sbClient.from('messages').delete().eq('id', id);
+        showToast('Message deleted');
+        loadAllAdminData();
+      }
+    });
+
+    // Form Submissions
+    document.getElementById('createTabForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const slug = document.getElementById('ctSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '');
+      const { data, error } = await window.sbClient.from('custom_tabs').insert([{
+        title: document.getElementById('ctTitle').value.trim(),
+        slug,
+        subtitle: document.getElementById('ctSub').value.trim()
+      }]).select().single();
+      if (error) return showToast('Error: ' + error.message);
+      e.target.reset();
+      selectedTabId = data.id;
+      clearPublicCache();
+      showToast('✓ New tab added at /' + slug);
+      loadAllAdminData();
+    });
+
+    document.getElementById('addDisclosureForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = document.getElementById('dFile').files[0];
+      let url = document.getElementById('dUrl').value.trim();
+      let storagePath = null;
+      if (file) {
+        try {
+          const up = await uploadToBucket('disclosure', file);
+          url = up.url; storagePath = up.path;
+        } catch (err) { return showToast('PDF upload failed: ' + err.message); }
+      }
+      const { error } = await window.sbClient.from('disclosure_items').insert([{
+        section_code: document.getElementById('dSec').value,
+        sl_no: parseInt(document.getElementById('dSl').value, 10) || 1,
+        label: document.getElementById('dLabel').value.trim(),
+        value_text: document.getElementById('dVal').value.trim(),
+        doc_url: url, storage_path: storagePath
+      }]);
+      if (error) return showToast('Error: ' + error.message);
+      e.target.reset();
+      clearPublicCache();
+      showToast('✓ Disclosure entry added!');
+      loadAllAdminData();
+    });
+
+    document.getElementById('addFaqForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await window.sbClient.from('faqs').insert([{
+        question: document.getElementById('faqQ').value.trim(),
+        answer: document.getElementById('faqA').value.trim(),
+        sort_order: faqRows.length + 1
+      }]);
+      if (error) return showToast('Error: ' + error.message);
+      e.target.reset();
+      clearPublicCache();
+      showToast('✓ FAQ added!');
+      loadAllAdminData();
+    });
+
+    document.getElementById('addNoticeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { error } = await window.sbClient.from('notices').insert([{
+        title: document.getElementById('nTitle').value.trim(),
+        category: document.getElementById('nCategory').value,
+        notice_date: document.getElementById('nDate').value,
+        is_pinned: document.getElementById('nPinned').checked,
+        description: document.getElementById('nDesc').value.trim()
+      }]);
+      if (error) return showToast('Error: ' + error.message);
+      e.target.reset();
+      document.getElementById('nDate').valueAsDate = new Date();
+      clearPublicCache();
+      showToast('✓ Notice published!');
+      loadAllAdminData();
+    });
+
+    document.getElementById('addMediaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('mSubmitBtn');
+      const file = document.getElementById('mFile').files[0];
+      let url = document.getElementById('mUrl').value.trim();
+      let storagePath = null;
+      if (!file && !url) return showToast('Upload a file OR paste a URL.');
+      btn.disabled = true; btn.textContent = 'Uploading...';
+
+      if (file) {
+        try {
+          const up = await uploadToBucket('gallery', file);
+          url = up.url; storagePath = up.path;
+        } catch (err) {
+          btn.disabled = false; btn.textContent = 'Upload & Publish';
+          return showToast('Upload error: ' + err.message);
+        }
+      }
+
+      const { error } = await window.sbClient.from('media_items').insert([{
+        title: document.getElementById('mTitle').value.trim(),
+        media_type: document.getElementById('mType').value,
+        category: document.getElementById('mCat').value,
+        url, storage_path: storagePath
+      }]);
+      btn.disabled = false; btn.textContent = 'Upload & Publish';
+      if (error) return showToast('DB error: ' + error.message);
+      e.target.reset();
+      clearPublicCache();
+      showToast('✓ Published to Campus Gallery!');
+      loadAllAdminData();
+    });
+
+    async function bootAdmin() {
+      if (!window.sbClient) await loadSupabaseConfig();
+      const { data: { session } } = await window.sbClient.auth.getSession();
+      if (!session) {
+        document.getElementById('loginView').style.display = 'grid';
+        document.getElementById('adminApp').classList.remove('active');
+        return;
+      }
+      const { data: roleRow, error } = await window.sbClient.from('user_roles').select('role').eq('user_id', session.user.id).single();
+      if (error || !roleRow) {
+        document.getElementById('loginErr').textContent = 'No role assigned in user_roles table.';
+        await window.sbClient.auth.signOut();
+        return;
+      }
+
+      currentRole = roleRow.role;
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('adminApp').classList.add('active');
+      document.getElementById('userEmailDisplay').textContent = session.user.email;
+
+      const badge = document.getElementById('roleBadge');
+      if (currentRole === 'super_admin') {
+        badge.textContent = 'User 1 • Super Admin';
+        badge.className = 'role-pill role-super';
+        document.querySelectorAll('.super-only').forEach(el => el.classList.remove('hidden'));
+        document.getElementById('roleSummaryCard').innerHTML = `<h3>Super Admin Full Access</h3><p style="color:var(--muted);font-size:14px;margin-top:6px;">Upload the starting Home Page Building Photo, School Logo, and YouTube Video in one click; edit every single line on the site; build new custom tabs with clean URLs; manage CBSE Public Disclosure PDFs & FAQs; and handle leadership, notices, media, and inbox messages.</p>`;
+      } else {
+        badge.textContent = 'User 2 • Content Editor';
+        badge.className = 'role-pill role-editor';
+        document.querySelectorAll('.super-only').forEach(el => el.classList.add('hidden'));
+        document.getElementById('roleSummaryCard').innerHTML = `<h3>Content Editor Access</h3><p style="color:var(--muted);font-size:14px;margin-top:6px;">Your account is authorized strictly for: Leadership Photos & 4-Paragraph Messages, Official Phone & Email ID, Notice Board, Photos & Videos Upload/Delete, and Messages Inbox.</p>`;
+      }
+
+      document.getElementById('nDate').valueAsDate = new Date();
+      await loadAllAdminData();
+    }
+
+    async function loadAllAdminData() {
+      const [cRes, nRes, mRes, msgRes, dRes, fRes, tRes, bRes] = await Promise.all([
+        window.sbClient.from('site_content').select('*').order('sort_order', { ascending: true }),
+        window.sbClient.from('notices').select('*').order('is_pinned', { ascending: false }).order('notice_date', { ascending: false }),
+        window.sbClient.from('media_items').select('*').order('created_at', { ascending: false }),
+        window.sbClient.from('messages').select('*').order('created_at', { ascending: false }),
+        window.sbClient.from('disclosure_items').select('*').order('section_code', { ascending: true }).order('sl_no', { ascending: true }),
+        window.sbClient.from('faqs').select('*').order('sort_order', { ascending: true }),
+        window.sbClient.from('custom_tabs').select('*').order('sort_order', { ascending: true }),
+        window.sbClient.from('custom_blocks').select('*').order('sort_order', { ascending: true })
+      ]);
+
+      siteRows = cRes.data || [];
+      siteMap = {};
+      siteRows.forEach(r => siteMap[r.key] = r.value);
+
+      noticeRows = nRes.data || [];
+      mediaRows = mRes.data || [];
+      allMessages = msgRes.data || [];
+
+      document.getElementById('statNotices').textContent = noticeRows.length;
+      document.getElementById('statMedia').textContent = mediaRows.length;
+      document.getElementById('statMsgs').textContent = allMessages.length;
+
+      document.getElementById('quickPhone').value = siteMap.contact_phone || '';
+      document.getElementById('quickEmail').value = siteMap.contact_email || '';
+      loadLeaderForm(activeLeaderKey);
+
+      renderAdminNotices();
+      renderAdminMedia();
+      renderAdminMessages();
+
+      if (currentRole === 'super_admin') {
+        // Populate Branding & Building Hero Panel
+        const bImg = siteMap.home_hero_image || '';
+        document.getElementById('heroBuildingUrl').value = bImg;
+        document.getElementById('heroBuildingPreview').src = bImg;
+
+        const lImg = siteMap.site_logo_url || '';
+        document.getElementById('logoUrlInput').value = lImg;
+        document.getElementById('logoPreview').src = lImg;
+
+        const yUrl = siteMap.home_hero_video || '';
+        document.getElementById('heroVideoUrl').value = yUrl;
+        document.getElementById('adminYtPreview').src = getYoutubeEmbed(yUrl);
+
+        buildCategoryPills();
+        renderAllLines();
+        disclosureRows = dRes.data || [];
+        renderDisclosureAdmin();
+        faqRows = fRes.data || [];
+        renderFaqsAdmin();
+        customTabs = tRes.data || [];
+        customBlocks = bRes.data || [];
+        if (!selectedTabId && customTabs.length) selectedTabId = customTabs[0].id;
+        renderCustomTabsAdmin();
+      }
+    }
+
+    function buildCategoryPills() {
+      const cats = ['All', ...new Set(siteRows.map(r => r.category))];
+      document.getElementById('categoryPills').innerHTML = cats.map(c =>
+        `<button class="pill ${c === activeCategory ? 'active' : ''}" data-action="set-category" data-id="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+      ).join('');
+    }
+    function renderAllLines() {
+      const q = (document.getElementById('lineSearch').value || '').toLowerCase();
+      const filtered = siteRows.filter(r =>
+        (activeCategory === 'All' || r.category === activeCategory) &&
+        (!q || r.label.toLowerCase().includes(q) || r.value.toLowerCase().includes(q) || r.key.toLowerCase().includes(q))
+      );
+      document.getElementById('allLinesContainer').innerHTML = filtered.map(r => `
+        <div class="line-row">
+          <div class="field" style="margin:0;">
+            <label>${escapeHtml(r.category)} — ${escapeHtml(r.label)} <span class="line-key">(${escapeHtml(r.key)})</span></label>
+            ${r.field_type === 'textarea'
+              ? `<textarea id="inp-${escapeHtml(r.key)}" rows="3">${escapeHtml(r.value)}</textarea>`
+              : `<input id="inp-${escapeHtml(r.key)}" value="${escapeHtml(r.value)}" />`}
+          </div>
+          <button class="btn btn-primary" data-action="save-line" data-id="${escapeHtml(r.key)}">Save</button>
+        </div>
+      `).join('');
+    }
+
+    function renderCustomTabsAdmin() {
+      const pills = document.getElementById('customTabPills');
+      const ws = document.getElementById('customTabWorkspace');
+      if (!customTabs.length) {
+        pills.innerHTML = '';
+        ws.innerHTML = `<p style="color:var(--muted);font-size:14px;">No custom tabs created yet. Use the form above to add any new tab in the future.</p>`;
+        return;
+      }
+      if (!customTabs.find(t => t.id === selectedTabId)) selectedTabId = customTabs[0].id;
+      pills.innerHTML = customTabs.map(t =>
+        `<button class="pill ${t.id === selectedTabId ? 'active' : ''}" data-action="select-custom-tab" data-id="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>`
+      ).join('');
+
+      const activeTab = customTabs.find(t => t.id === selectedTabId);
+      const blocks = customBlocks.filter(b => b.tab_id === selectedTabId);
+
+      ws.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border);">
+          <div><strong>Editing Tab: ${escapeHtml(activeTab.title)}</strong> <span class="line-key">(Live URL: nrschool.in/${escapeHtml(activeTab.slug)})</span></div>
+          <button class="btn btn-danger" data-action="delete-custom-tab" data-id="${escapeHtml(activeTab.id)}">Delete Entire Tab</button>
+        </div>
+
+        <form id="addCustomBlockForm" style="background:#F8FAFC; padding:16px; border-radius:12px; margin-bottom:18px; border:1px solid var(--border);">
+          <h4 style="margin-bottom:10px;">Add Content Block to "${escapeHtml(activeTab.title)}"</h4>
+          <div class="grid-2">
+            <div class="field"><label>Block Type *</label>
+              <select id="cbType"><option value="text">Text Section</option><option value="image">Image Block</option><option value="video">Video Block (Upload or YouTube)</option></select>
+            </div>
+            <div class="field"><label>Heading / Title</label><input id="cbHead" placeholder="Optional section heading" /></div>
+          </div>
+          <div class="field"><label>Text / Caption</label><textarea id="cbBody" rows="3" placeholder="Write content or caption..."></textarea></div>
+          <div class="grid-2">
+            <div class="field"><label>Upload Image / Video File (Optional)</label><input id="cbFile" type="file" accept="image/*,video/*" /></div>
+            <div class="field"><label>OR Paste Direct Image / YouTube URL</label><input id="cbUrl" placeholder="https://..." /></div>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Add Block to Tab</button>
+        </form>
+
+        <div>
+          ${blocks.map(b => `
+            <div class="card" style="display:flex; justify-content:space-between; align-items:start; gap:14px;">
+              <div>
+                <span class="badge">${escapeHtml(b.block_type)}</span>
+                ${b.heading ? `<strong style="margin-left:8px;">${escapeHtml(b.heading)}</strong>` : ''}
+                ${b.body ? `<p style="font-size:13.5px; color:var(--muted); margin-top:6px;">${escapeHtml(b.body)}</p>` : ''}
+                ${b.media_url ? `<div class="line-key" style="margin-top:4px; word-break:break-all;">${escapeHtml(b.media_url)}</div>` : ''}
+              </div>
+              <button class="btn btn-danger" data-action="delete-custom-block" data-id="${escapeHtml(b.id)}">Delete</button>
+            </div>
+          `).join('') || '<p style="color:var(--muted);font-size:14px;">No blocks in this tab yet.</p>'}
+        </div>
+      `;
+
+      document.getElementById('addCustomBlockForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const file = document.getElementById('cbFile').files[0];
+        let url = document.getElementById('cbUrl').value.trim();
+        let storagePath = null;
+        if (file) {
+          try {
+            const up = await uploadToBucket('custom', file);
+            url = up.url; storagePath = up.path;
+          } catch (err) { return showToast('Upload failed: ' + err.message); }
+        }
+        const { error } = await window.sbClient.from('custom_blocks').insert([{
+          tab_id: selectedTabId,
+          block_type: document.getElementById('cbType').value,
+          heading: document.getElementById('cbHead').value.trim(),
+          body: document.getElementById('cbBody').value.trim(),
+          media_url: url, storage_path: storagePath
+        }]);
+        if (error) return showToast('Error: ' + error.message);
+        clearPublicCache();
+        showToast('✓ Block added!');
+        loadAllAdminData();
+      });
+    }
+
+    function renderDisclosureAdmin() {
+      document.getElementById('disclosureAdminList').innerHTML = disclosureRows.map(r => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="badge">Section ${escapeHtml(r.section_code)} • SL #${r.sl_no}</span>
+            <button class="btn btn-danger" data-action="delete-disclosure" data-id="${escapeHtml(r.id)}">Delete</button>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>Document / Info Label</label><input id="dl-${escapeHtml(r.id)}" value="${escapeHtml(r.label)}" /></div>
+            <div class="field"><label>Value / Details</label><input id="dv-${escapeHtml(r.id)}" value="${escapeHtml(r.value_text)}" /></div>
+            <div class="field"><label>Document PDF / Link URL</label><input id="du-${escapeHtml(r.id)}" value="${escapeHtml(r.doc_url || '')}" /></div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="file" id="df-${escapeHtml(r.id)}" accept="application/pdf,image/*" style="font-size:12.5px;" />
+            <button class="btn btn-primary" data-action="update-disclosure" data-id="${escapeHtml(r.id)}">Save Row / Upload PDF</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderFaqsAdmin() {
+      document.getElementById('faqsAdminList').innerHTML = faqRows.map(f => `
+        <div class="card">
+          <div class="field"><label>Question</label><input id="fq-${escapeHtml(f.id)}" value="${escapeHtml(f.question)}" /></div>
+          <div class="field"><label>Answer</label><textarea id="fa-${escapeHtml(f.id)}" rows="2">${escapeHtml(f.answer)}</textarea></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary" data-action="update-faq" data-id="${escapeHtml(f.id)}">Save</button>
+            <button class="btn btn-danger" data-action="delete-faq" data-id="${escapeHtml(f.id)}">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadLeaderForm(k) {
+      const photo = siteMap[`leader_${k}_photo`] || '';
+      document.getElementById('editLeaderImgPreview').src = photo;
+      document.getElementById('editLeaderPhotoUrl').value = photo;
+      document.getElementById('editLeaderName').value = siteMap[`leader_${k}_name`] || '';
+      document.getElementById('editLeaderRole').value = siteMap[`leader_${k}_role`] || '';
+      document.getElementById('editLeaderP1').value = siteMap[`leader_${k}_p1`] || '';
+      document.getElementById('editLeaderP2').value = siteMap[`leader_${k}_p2`] || '';
+      document.getElementById('editLeaderP3').value = siteMap[`leader_${k}_p3`] || '';
+      document.getElementById('editLeaderP4').value = siteMap[`leader_${k}_p4`] || '';
+    }
+
+    function renderAdminNotices() {
+      document.getElementById('noticesAdminList').innerHTML = noticeRows.map(n => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <span class="badge">${n.is_pinned ? 'PINNED • ' : ''}${escapeHtml(n.category)} • ${escapeHtml(n.notice_date)}</span>
+            <label style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="np-${escapeHtml(n.id)}" ${n.is_pinned ? 'checked' : ''} /> Pin Notice
+            </label>
+          </div>
+          <div class="field"><label>Title</label><input id="nt-${escapeHtml(n.id)}" value="${escapeHtml(n.title)}" /></div>
+          <div class="field"><label>Description</label><textarea id="nd-${escapeHtml(n.id)}" rows="2">${escapeHtml(n.description)}</textarea></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary" data-action="update-notice" data-id="${escapeHtml(n.id)}">Save Changes</button>
+            <button class="btn btn-danger" data-action="delete-notice" data-id="${escapeHtml(n.id)}">Delete</button>
+          </div>
+        </div>
+      `).join('') || '<div class="card">No notices yet.</div>';
+    }
+
+    function renderAdminMedia() {
+      document.getElementById('mediaAdminGrid').innerHTML = mediaRows.map(m => `
+        <div class="media-item-admin">
+          <div class="thumb">${m.media_type === 'photo' ? `<img src="${escapeHtml(m.url)}" alt="" />` : `<span>VIDEO • ${escapeHtml(m.category)}</span>`}</div>
+          <div class="meta">
+            <div><div style="font-weight:700;font-size:13.5px;">${escapeHtml(m.title)}</div><span class="badge">${escapeHtml(m.media_type)}</span></div>
+            <button class="btn btn-danger" data-action="delete-media" data-id="${escapeHtml(m.id)}">Delete</button>
+          </div>
+        </div>
+      `).join('') || '<div class="card">No media uploaded yet.</div>';
+    }
+
+    function renderAdminMessages() {
+      const list = activeMsgFilter === 'all' ? allMessages : allMessages.filter(m => m.form_type === activeMsgFilter);
+      document.getElementById('messagesAdminList').innerHTML = list.map(m => {
+        const cleanNum = (m.phone || '').replace(/[^0-9]/g, '');
+        const wa = cleanNum.length === 10 ? '91' + cleanNum : cleanNum;
+        return `
+          <div class="card msg-card status-${escapeHtml(m.status)}">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+              <div><span class="badge">${escapeHtml(m.form_type)}</span> <span class="badge" style="background:var(--gold-soft);">${escapeHtml(m.status)}</span> <strong style="margin-left:8px;">${escapeHtml(m.full_name)}</strong></div>
+              <span style="font-size:12px; color:var(--muted);">${new Date(m.created_at).toLocaleString()}</span>
+            </div>
+            <p style="font-size:13.5px; margin-bottom:8px;">Phone: ${escapeHtml(m.phone)} ${m.email ? `• Email: ${escapeHtml(m.email)}` : ''} ${m.subject_or_grade ? `• Ref: ${escapeHtml(m.subject_or_grade)}` : ''}</p>
+            <p style="font-size:14px; background:#F8FAFC; padding:10px 12px; border-radius:8px; margin-bottom:12px;">${escapeHtml(m.message)}</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${wa ? `<a class="btn btn-gold" target="_blank" rel="noopener noreferrer" href="https://wa.me/${wa}?text=${encodeURIComponent('Hello ' + m.full_name + ', thank you for contacting Nekkanti Ramarao CBSE School.')}">WhatsApp Reply</a>` : ''}
+              <button class="btn btn-soft" data-action="set-msg-status" data-id="${escapeHtml(m.id)}" data-status="reviewed">Reviewed</button>
+              <button class="btn btn-primary" data-action="set-msg-status" data-id="${escapeHtml(m.id)}" data-status="resolved">Resolved</button>
+              <button class="btn btn-danger" data-action="delete-msg" data-id="${escapeHtml(m.id)}">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="card">No messages found.</div>';
+    }
+
+    bootAdmin();
+  </script>
+</body>
+</html>
