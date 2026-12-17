@@ -1427,8 +1427,7 @@
 
       const rawPhone = (map.contact_phone || '').replace(/[^0-9]/g, '');
       const waNum = rawPhone.length === 10 ? '91' + rawPhone : rawPhone;
-      document.getElementById('topPhoneLink').href = 'tel:' + (map.contact_phone || '').replace(/[^0-9+]/g, '');
-      document.getElementById('topEmailLink').href = 'mailto:' + (map.contact_email || '');
+      
       document.getElementById('waBubble').href = waNum
         ? `https://wa.me/${waNum}?text=${encodeURIComponent(WA_PREFILL)}`
         : '#';
