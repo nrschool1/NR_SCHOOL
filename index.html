@@ -333,6 +333,37 @@
       background: linear-gradient(135deg, var(--navy), var(--navy-mid));
       color: var(--gold-bright); display: grid; place-items: center; margin-bottom: 16px;
     }
+        /* === SCHOOL CAMPUS FACILITY THUMBNAILS === */
+    .fac-media {
+      position: relative;
+      height: 132px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #FBF5E8 0%, #EDF2F8 100%);
+      border: 1px solid rgba(198, 147, 46, 0.28);
+      display: grid;
+      place-items: center;
+    }
+    .fac-media svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .fac-media .fac-photo {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+    .fac-media .fac-photo[src]:not([src=""]) { display: block; }
+    .card:hover .fac-media svg,
+    .card:hover .fac-media .fac-photo { transform: scale(1.04); }
+    
     .card h3 { font-size: 20.5px; margin-bottom: 10px; }
     .card p { color: var(--muted); font-size: 14.5px; }
 
